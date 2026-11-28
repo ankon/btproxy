@@ -60,12 +60,30 @@ install -Dpm0644 systemd/btproxy-firewalld.xml %{buildroot}%{_prefix}/lib/firewa
 
 %post
 %systemd_post btproxy.service
+# Open TCP 6053 for Home Assistant when firewalld is installed: enable the
+# shipped btproxy service in the permanent config and reload the running
+# daemon (the reload also makes the freshly installed /usr/lib service
+# definition visible to it). Without this, HA can discover the proxy via
+# mDNS but cannot connect.
+if [ -x /usr/bin/firewall-cmd ]; then
+    /usr/bin/firewall-cmd --permanent --add-service=btproxy >/dev/null 2>&1 || :
+    if [ "$(/usr/bin/firewall-cmd --state 2>/dev/null)" = "running" ]; then
+        /usr/bin/firewall-cmd --reload >/dev/null 2>&1 || :
+    fi
+fi
 
 %preun
 %systemd_preun btproxy.service
 
 %postun
 %systemd_postun btproxy.service
+# On erase (not upgrade), close the port again.
+if [ "$1" -eq 0 ] && [ -x /usr/bin/firewall-cmd ]; then
+    /usr/bin/firewall-cmd --permanent --remove-service=btproxy >/dev/null 2>&1 || :
+    if [ "$(/usr/bin/firewall-cmd --state 2>/dev/null)" = "running" ]; then
+        /usr/bin/firewall-cmd --reload >/dev/null 2>&1 || :
+    fi
+fi
 
 %files
 %license LICENSE
@@ -75,5 +93,9 @@ install -Dpm0644 systemd/btproxy-firewalld.xml %{buildroot}%{_prefix}/lib/firewa
 %{_prefix}/lib/firewalld/services/btproxy.xml
 
 %changelog
+* Sat Nov 28 2026 Andreas Kohn <andreas.kohn@gmail.com> - 0.1.0-1
+- Enable the shipped firewalld service (TCP 6053) on install and remove it
+  on erase, so Home Assistant can connect without manual firewall steps.
+
 * Fri Oct 23 2026 Andreas Kohn <andreas.kohn@gmail.com> - 0.1.0-1
 - Initial packaging.

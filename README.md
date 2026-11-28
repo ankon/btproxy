@@ -137,8 +137,11 @@ sudo firewall-cmd --reload
 `btproxy.spec` packages the binary, the systemd unit and the firewalld
 service definition; the installed firewalld XML lands in
 `/usr/lib/firewalld/services`, so `firewall-cmd --add-service=btproxy`
-works without copying anything to `/etc`. From a git checkout, the
-easiest path is:
+works without copying anything to `/etc`. On hosts with firewalld, the
+RPM's `%post` enables the `btproxy` service (permanent config plus a
+reload of the running daemon), so Home Assistant can connect to TCP 6053
+immediately after install; `%postun` removes it again when the package
+is erased. From a git checkout, the easiest path is:
 
 ```sh
 make rpm          # builds rpm/RPMS/<arch>/btproxy-<version>-0.git<hash>.rpm
