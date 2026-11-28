@@ -15,9 +15,13 @@
 Name:           btproxy
 Version:        0.1.0
 # Plain release builds use "1". Build with `make rpm` (or pass
-# --define 'githash <sha>') to get a snapshot release "0.git<sha>", which
-# sorts below "1" so a formal release always upgrades a git snapshot.
-Release:        %{?githash:0.git%{githash}}%{!?githash:1}%{?dist}
+# --define 'githash <sha>' --define 'gitstamp <commit-epoch>') to get a
+# snapshot release "0.<epoch>.git<sha>": the commit epoch makes snapshots
+# monotonically increasing (a bare hash is not orderable — e.g.
+# 0.gitcf31128c sorts BELOW 0.gitfff9c15, so dnf refuses to "upgrade"),
+# while "0...." still sorts below "1" so a formal release always upgrades
+# a git snapshot.
+Release:        %{?githash:0.%{?gitstamp:%{gitstamp}.}git%{githash}}%{!?githash:1}%{?dist}
 Summary:        ESPHome-native Bluetooth proxy for Home Assistant
 
 License:        MIT
@@ -94,6 +98,9 @@ fi
 
 %changelog
 * Sat Nov 28 2026 Andreas Kohn <andreas.kohn@gmail.com> - 0.1.0-1
+- Make snapshot releases orderable: embed the commit epoch in Release
+  ("0.<epoch>.git<hash>") so `dnf update` upgrades git snapshots reliably
+  (a bare hash is not monotonic: 0.gitcf31128c sorts below 0.gitfff9c15).
 - Enable the shipped firewalld service (TCP 6053) on install and remove it
   on erase, so Home Assistant can connect without manual firewall steps.
 

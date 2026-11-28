@@ -144,15 +144,19 @@ immediately after install; `%postun` removes it again when the package
 is erased. From a git checkout, the easiest path is:
 
 ```sh
-make rpm          # builds rpm/RPMS/<arch>/btproxy-<version>-0.git<hash>.rpm
-sudo dnf install rpm/RPMS/$(uname -m)/btproxy-*.rpm
+make rpm          # builds rpm/RPMS/<arch>/btproxy-<version>-0.<epoch>.git<hash>.rpm
+sudo dnf update rpm/RPMS/$(uname -m)/btproxy-<version>-0.*.git*.rpm
 ```
 
 `make rpm` creates the source tarball with `git archive HEAD`, so the RPM
 contains exactly the commit referenced by the embedded hash (a dirty
 working tree prints a warning — commit first to include your changes).
-The snapshot release `0.git<hash>` sorts below a formal release `1`, so a
-later released version upgrades cleanly via `dnf upgrade`.
+The snapshot release `0.<epoch>.git<hash>` embeds the commit's epoch
+timestamp so snapshots are monotonically increasing — a bare hash is not
+orderable (`0.gitcf31128c` sorts *below* `0.gitfff9c15`, and `dnf update`
+would refuse to install the newer build) — and `0.…` still sorts below a
+formal release `1`, so a later released version upgrades cleanly via
+`dnf upgrade`.
 
 Manual build, if you prefer:
 
